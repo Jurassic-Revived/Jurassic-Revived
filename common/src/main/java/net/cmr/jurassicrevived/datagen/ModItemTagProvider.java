@@ -518,5 +518,11 @@ public class ModItemTagProvider {
                 ModItems.FRESH_MAWSONIA_SKULL.get(),
                 ModItems.FRESH_ALLIGATOR_GAR_SKULL.get()
         );
+
+		helper.tag(ModTags.Items.CULTIVATOR_INPUTS,
+			ModItems.COELACANTH_SYRINGE.get(),
+			ModItems.MAWSONIA_SYRINGE.get(),
+			ModItems.ALLIGATOR_GAR_SYRINGE.get()
+		);
     }
 }

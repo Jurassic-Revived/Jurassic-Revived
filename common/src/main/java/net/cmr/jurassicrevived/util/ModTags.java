@@ -48,6 +48,7 @@ public class ModTags {
 		public static final TagKey<Item> EGGS = createTag("eggs");
 		public static final TagKey<Item> FOSSILS = createTag("fossils");
 		public static final TagKey<Item> SKULLS = createTag("skulls");
+		public static final TagKey<Item> CULTIVATOR_INPUTS = createTag("cultivator_inputs");
 
 		private static TagKey<Item> createTag(String name) {
 			//? if >1.20.1 {

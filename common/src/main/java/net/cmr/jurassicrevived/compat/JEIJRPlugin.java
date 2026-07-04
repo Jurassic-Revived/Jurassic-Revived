@@ -119,7 +119,7 @@ public class JEIJRPlugin implements IModPlugin {
                 EmbryoCalcificationMachineRecipeCategory.EMBRYO_CALCIFICATION_MACHINE_RECIPE_RECIPE_TYPE);
         registration.addRecipeClickArea(IncubatorScreen.class, 51, 16, 72, 16,
                 IncubatorRecipeCategory.INCUBATOR_RECIPE_RECIPE_TYPE);
-        registration.addRecipeClickArea(CultivatorScreen.class, 51, 16, 72, 16,
+        registration.addRecipeClickArea(CultivatorScreen.class, 84, 16, 36, 19,
 				CultivatorRecipeCategory.CULTIVATOR_RECIPE_RECIPE_TYPE);
     }
 

@@ -30,8 +30,8 @@ import java.util.function.Consumer;
 //?}
 
 public class CultivatingRecipeBuilder {
-    private java.util.Optional<ItemLike> firstItem = java.util.Optional.empty();
-    private java.util.Optional<Item> resultItem = java.util.Optional.empty();
+	private final ItemLike input;
+	private final ItemLike result;
     private final int count;
     //? if >1.20.1 {
     /*private final Map<String, Criterion<?>> criteria;
@@ -40,28 +40,20 @@ public class CultivatingRecipeBuilder {
     //?}
     private final Map<ResourceLocation, Integer> weights = new java.util.HashMap<>();
 
-    public CultivatingRecipeBuilder(ItemLike ingredient, ItemLike placeholderResult, int count) {
-        this.firstItem = java.util.Optional.of(ingredient);
-        this.resultItem = java.util.Optional.of(placeholderResult.asItem());
+    public CultivatingRecipeBuilder(ItemLike input, ItemLike result, int count) {
+        this.input = input;
+		this.result = result.asItem();
         this.count = count;
-        this.criteria = new LinkedHashMap();
+        this.criteria = new LinkedHashMap<>();
     }
 
-    public static CultivatingRecipeBuilder randomFossil(ItemLike consumableInput, ItemLike placeholderResult, int count) {
-        return new CultivatingRecipeBuilder(consumableInput, placeholderResult, count);
+    public static CultivatingRecipeBuilder cultivating(ItemLike input, ItemLike result, int count) {
+        return new CultivatingRecipeBuilder(input, result, count);
     }
 
-    public CultivatingRecipeBuilder addFossilWeight(ItemLike fossilItem, int weight) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(fossilItem.asItem());
-        if (id != null) {
-            weights.put(id, weight);
-        }
-        return this;
-    }
-
-    //? if >1.20.1 {
+	//? if >1.20.1 {
     /*public void save(RecipeOutput output) {
-        ResourceLocation resultKey = BuiltInRegistries.ITEM.getKey(this.resultItem.orElseThrow());
+        ResourceLocation resultKey = BuiltInRegistries.ITEM.getKey((Item) this.result);
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
                 resultKey.getNamespace(),
                 resultKey.getPath() + "_from_cultivating"
@@ -71,10 +63,10 @@ public class CultivatingRecipeBuilder {
 
     public void save(RecipeOutput output, ResourceLocation recipeId) {
         NonNullList<Ingredient> inputs = NonNullList.create();
-        inputs.add(Ingredient.of(firstItem.orElseThrow()));
-        ItemStack result = new ItemStack(resultItem.orElseThrow(), this.count);
+        inputs.add(Ingredient.of(this.input));
+        ItemStack resultStack = new ItemStack(this.result, this.count);
 
-        CultivatorRecipe recipe = new CultivatorRecipe(inputs, result, Map.copyOf(this.weights));
+        CultivatorRecipe recipe = new CultivatorRecipe(inputs, resultStack, Map.of());
 
         AdvancementHolder advancementHolder = null;
         if (!this.criteria.isEmpty()) {
@@ -90,72 +82,63 @@ public class CultivatingRecipeBuilder {
         output.accept(recipeId, recipe, advancementHolder);
     }
     *///?} else {
-    public void save(Consumer<FinishedRecipe> consumer) {
-        ResourceLocation resultKey = BuiltInRegistries.ITEM.getKey(this.resultItem.orElseThrow());
-        ResourceLocation id = new ResourceLocation(
-                resultKey.getNamespace(),
-                resultKey.getPath() + "_from_cultivating"
-        );
-        save(consumer, id);
-    }
+	public void save(Consumer<FinishedRecipe> consumer) {
+		ResourceLocation resultKey = BuiltInRegistries.ITEM.getKey((Item) this.result);
+		ResourceLocation id = new ResourceLocation(
+			resultKey.getNamespace(),
+			resultKey.getPath() + "_from_cultivating"
+		);
+		save(consumer, id);
+	}
 
-    public void save(Consumer<FinishedRecipe> consumer, ResourceLocation recipeId) {
-        Advancement.Builder advancementBuilder = Advancement.Builder.advancement();
-        advancementBuilder.parent(new ResourceLocation("recipes/root"))
-                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(recipeId))
-                .rewards(AdvancementRewards.Builder.recipe(recipeId))
-                .requirements(RequirementsStrategy.OR);
-        this.criteria.forEach(advancementBuilder::addCriterion);
+	public void save(Consumer<FinishedRecipe> consumer, ResourceLocation recipeId) {
+		Advancement.Builder advancementBuilder = Advancement.Builder.advancement();
+		advancementBuilder.parent(new ResourceLocation("recipes/root"))
+			.addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(recipeId))
+			.rewards(AdvancementRewards.Builder.recipe(recipeId))
+			.requirements(RequirementsStrategy.OR);
+		this.criteria.forEach(advancementBuilder::addCriterion);
 
-        consumer.accept(new Result(
-                recipeId,
-                Ingredient.of(firstItem.orElseThrow()),
-                this.resultItem.orElseThrow(),
-                this.count,
-                this.weights,
-                advancementBuilder,
-                new ResourceLocation(recipeId.getNamespace(), "recipes/" + recipeId.getPath())
-        ));
-    }
+		consumer.accept(new Result(
+			recipeId,
+			Ingredient.of(this.input),
+			(Item) this.result,
+			this.count,
+			advancementBuilder,
+			new ResourceLocation(recipeId.getNamespace(), "recipes/" + recipeId.getPath())
+		));
+	}
 
-    public static class Result implements FinishedRecipe {
-        private final ResourceLocation id;
-        private final Ingredient first;
-        private final Item result;
-        private final int count;
-        private final Map<ResourceLocation, Integer> weights;
-        private final Advancement.Builder advancement;
-        private final ResourceLocation advancementId;
+	public static class Result implements FinishedRecipe {
+		private final ResourceLocation id;
+		private final Ingredient input;
+		private final Item result;
+		private final int count;
+		private final Advancement.Builder advancement;
+		private final ResourceLocation advancementId;
 
-        public Result(ResourceLocation id, Ingredient first, Item result, int count, Map<ResourceLocation, Integer> weights, Advancement.Builder advancement, ResourceLocation advancementId) {
-            this.id = id;
-            this.first = first;
-            this.result = result;
-            this.count = count;
-            this.weights = weights;
-            this.advancement = advancement;
-            this.advancementId = advancementId;
-        }
+		public Result(ResourceLocation id, Ingredient input, Item result, int count, Advancement.Builder advancement, ResourceLocation advancementId) {
+			this.id = id;
+			this.input = input;
+			this.result = result;
+			this.count = count;
+			this.advancement = advancement;
+			this.advancementId = advancementId;
+		}
 
-        @Override
-        public void serializeRecipeData(JsonObject json) {
-            JsonArray ingredients = new JsonArray();
-            ingredients.add(first.toJson());
-            json.add("ingredients", ingredients);
+		@Override
+		public void serializeRecipeData(JsonObject json) {
+			JsonArray ingredients = new JsonArray();
+			ingredients.add(input.toJson());
+			json.add("ingredients", ingredients);
 
-            JsonObject resultObj = new JsonObject();
-            resultObj.addProperty("item", BuiltInRegistries.ITEM.getKey(result).toString());
-            if (count > 1) {
-                resultObj.addProperty("count", count);
-            }
-            json.add("result", resultObj);
-
-            if (!weights.isEmpty()) {
-                JsonObject weightsObj = new JsonObject();
-                weights.forEach((k, v) -> weightsObj.addProperty(k.toString(), v));
-                json.add("weights", weightsObj);
-            }
-        }
+			JsonObject resultObj = new JsonObject();
+			resultObj.addProperty("item", BuiltInRegistries.ITEM.getKey(result).toString());
+			if (count > 1) {
+				resultObj.addProperty("count", count);
+			}
+			json.add("result", resultObj);
+		}
 
         @Override
         public ResourceLocation getId() {

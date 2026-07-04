@@ -3,6 +3,7 @@ package net.cmr.jurassicrevived.screen.custom;
 import net.cmr.jurassicrevived.block.ModBlocks;
 import net.cmr.jurassicrevived.block.entity.custom.CultivatorBlockEntity;
 import net.cmr.jurassicrevived.screen.ModMenuTypes;
+import net.cmr.jurassicrevived.util.ModTags;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,7 +20,7 @@ public class CultivatorMenu extends AbstractContainerMenu {
 	public final ContainerData data;
 
 	public CultivatorMenu(int containerId, Inventory inventory, FriendlyByteBuf data) {
-		this(containerId, inventory, inventory.player.level().getBlockEntity(data.readBlockPos()), new SimpleContainerData(2));
+		this(containerId, inventory, inventory.player.level().getBlockEntity(data.readBlockPos()), new SimpleContainerData(3));
 	}
 
 	public CultivatorMenu(int containerId, Inventory inventory, BlockEntity entity, ContainerData data) {
@@ -32,36 +33,35 @@ public class CultivatorMenu extends AbstractContainerMenu {
 		addPlayerHotbar(inventory);
 
 		// Water Input Slot (0)
-		this.addSlot(new Slot(blockEntity.itemHandler, 0, 7, 61) {
+		this.addSlot(new Slot(blockEntity.itemHandler, 0, 8, 68) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				// Simplified validation for common: accepts bucket or water bucket
 				return stack.is(Items.WATER_BUCKET);
 			}
 		});
 
 		// Fossil Block Slot (1)
-		this.addSlot(new Slot(blockEntity.itemHandler, 1, 56, 35) {
+		this.addSlot(new Slot(blockEntity.itemHandler, 1, 8, 35) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return stack.getItem() == ModBlocks.STONE_FOSSIL.get().asItem() || stack.getItem() == ModBlocks.DEEPSLATE_FOSSIL.get().asItem();
+				return stack.is(ModTags.Items.CULTIVATOR_INPUTS);
 			}
 		});
 
-		// Output Slots (2, 3, 4)
-		this.addSlot(new Slot(blockEntity.itemHandler, 2, 103, 35) {
+		// Nutrient Input Slot (2)
+		this.addSlot(new Slot(blockEntity.itemHandler, 2, 95, 39) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return false;
+				//? if <=1.20.1 {
+				return stack.getItem().isEdible();
+				 //?} else {
+				/*return stack.get(net.minecraft.core.component.DataComponents.FOOD) != null;
+				*///?}
 			}
 		});
-		this.addSlot(new Slot(blockEntity.itemHandler, 3, 121, 35) {
-			@Override
-			public boolean mayPlace(ItemStack stack) {
-				return false;
-			}
-		});
-		this.addSlot(new Slot(blockEntity.itemHandler, 4, 139, 35) {
+
+		// Output Slot (3)
+		this.addSlot(new Slot(blockEntity.itemHandler, 3, 124, 16) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return false;
@@ -73,6 +73,10 @@ public class CultivatorMenu extends AbstractContainerMenu {
 
 	public boolean isCrafting() {
 		return data.get(0) > 0;
+	}
+
+	public int getNutrientLevel() {
+		return data.get(2);
 	}
 
 	public int getScaledArrowProgress() {
@@ -90,7 +94,7 @@ public class CultivatorMenu extends AbstractContainerMenu {
 	private static final int VANILLA_SLOT_COUNT = HOTBAR_SLOT_COUNT + PLAYER_INVENTORY_SLOT_COUNT;
 	private static final int VANILLA_FIRST_SLOT_INDEX = 0;
 	private static final int TE_INVENTORY_FIRST_SLOT_INDEX = VANILLA_SLOT_COUNT;
-	private static final int TE_INVENTORY_SLOT_COUNT = 5;
+	private static final int TE_INVENTORY_SLOT_COUNT = 4;
 
 	@Override
 	public ItemStack quickMoveStack(Player playerIn, int pIndex) {
@@ -100,9 +104,9 @@ public class CultivatorMenu extends AbstractContainerMenu {
 		ItemStack copyOfSourceStack = sourceStack.copy();
 
 		if (pIndex < VANILLA_SLOT_COUNT) {
-			// Player inventory -> machine inputs (slots 0 and 1)
+			// Player inventory -> machine inputs (slots 0, 1, and 2)
 			int teInputStart = TE_INVENTORY_FIRST_SLOT_INDEX;
-			int teInputEndExclusive = TE_INVENTORY_FIRST_SLOT_INDEX + 2;
+			int teInputEndExclusive = TE_INVENTORY_FIRST_SLOT_INDEX + 3;
 			if (!moveItemStackTo(sourceStack, teInputStart, teInputEndExclusive, false)) {
 				return ItemStack.EMPTY;
 			}
@@ -133,14 +137,14 @@ public class CultivatorMenu extends AbstractContainerMenu {
 	public void addPlayerInventory(Inventory playerInventory) {
 		for (int i = 0; i < 3; i++) {
 			for (int l = 0; l < 9; l++) {
-				this.addSlot(new Slot(playerInventory, l + i * 9 + 9, 8 + l * 18, 84 + i * 18));
+				this.addSlot(new Slot(playerInventory, l + i * 9 + 9, 8 + l * 18, 106 + i * 18));
 			}
 		}
 	}
 
 	public void addPlayerHotbar(Inventory playerInventory) {
 		for (int i = 0; i < 9; i++) {
-			this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
+			this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 164));
 		}
 	}
 }

@@ -182,6 +182,15 @@ public class NeoForgeRecipeProvider extends RecipeProvider implements ModRecipeP
     }
 
 	@Override
+	public void cultivating(ItemLike input, ItemLike result, int count) {
+		//? if >1.20.1 {
+		CultivatingRecipeBuilder.cultivating(input, result, count)
+			.unlockedBy("has_input", has(input))
+			.save(output);
+		//?}
+	}
+
+	@Override
 	public void amberRandomDNA(ItemLike testTube, ItemLike amber, ItemLike defaultDna, Object... weightedDnaAndCount) {
 		//? if >1.20.1 {
 		int count = getAmberRandomDNACount(weightedDnaAndCount);

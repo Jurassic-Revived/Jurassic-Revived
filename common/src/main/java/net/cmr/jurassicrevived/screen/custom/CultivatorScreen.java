@@ -15,24 +15,23 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.TooltipFlag;
 
+import java.util.Collections;
 import java.util.Optional;
 
 public class CultivatorScreen extends AbstractContainerScreen<CultivatorMenu> {
 	private static final ResourceLocation GUI_TEXTURE =
-		Constants.rl("textures/gui/fossil_cleaner/fossil_cleaner_gui.png");
-	private static final ResourceLocation BUBBLES_TEXTURE =
-		Constants.rl("textures/gui/generic/bubbles.png");
-	private static final ResourceLocation WHITE_BUBBLES_TEXTURE =
-		Constants.rl("textures/gui/generic/white_bubbles.png");
+		Constants.rl("textures/gui/cultivator/cultivator_gui.png");
 	private static final ResourceLocation POWER_BAR_TEXTURE =
 		Constants.rl("textures/gui/generic/power_bar.png");
-	private static final ResourceLocation SKULL_TEXTURE =
-		Constants.rl("textures/gui/generic/skull.png");
+	private static final ResourceLocation POWER_BAR_OVERLAY_TEXTURE =
+		Constants.rl("textures/gui/generic/power_bar_overlay.png");
 	private FluidTankRenderer fluidRenderer;
 	private EnergyDisplayTooltipArea energyInfoArea;
 
 	public CultivatorScreen(CultivatorMenu menu, Inventory playerInventory, Component title) {
 		super(menu, playerInventory, title);
+
+		this.imageHeight = 192;
 	}
 
 	@Override
@@ -47,19 +46,20 @@ public class CultivatorScreen extends AbstractContainerScreen<CultivatorMenu> {
 	}
 
 	private void renderEnergyAreaTooltip(GuiGraphics guiGraphics, int pMouseX, int pMouseY, int x, int y) {
-		if(isMouseAboveArea(pMouseX, pMouseY, x, y, 160, 11, 8, 64) && JRConfigManager.get().requirePower) {
+		if(isMouseAboveArea(pMouseX, pMouseY, x, y, 171, 11, 8, 64) && JRConfigManager.get().requirePower) {
 			guiGraphics.renderTooltip(this.font, energyInfoArea.getTooltips(),
 				Optional.empty(), pMouseX - x, pMouseY - y);
 		}
 	}
 
 	private void assignEnergyInfoArea() {
-		energyInfoArea = new EnergyDisplayTooltipArea(((width - imageWidth) / 2) + 160,
+		energyInfoArea = new EnergyDisplayTooltipArea(((width - imageWidth) / 2) + 171,
 			((height - imageHeight) / 2) + 11, menu.blockEntity.getEnergyStorage(null));
 	}
 
 	private void assignFluidRenderer() {
-		fluidRenderer = new FluidTankRenderer(16000, true, 16, 50);
+		// Water tank resized to match 38,18 -> 79,84 (41 width, 66 height)
+		fluidRenderer = new FluidTankRenderer(16000, true, 42, 67);
 	}
 
 	private void renderFluidTooltipArea(GuiGraphics guiGraphics, int MouseX, int MouseY, int x, int y,
@@ -75,7 +75,14 @@ public class CultivatorScreen extends AbstractContainerScreen<CultivatorMenu> {
 		int x = (width - imageWidth) / 2;
 		int y = (height - imageHeight) / 2;
 
-		renderFluidTooltipArea(guiGraphics, pMouseX, pMouseY, x, y, menu.blockEntity.getFluid(), 7, 8, fluidRenderer);
+		// Shifted offsets to 38, 18 for the new water tank
+		renderFluidTooltipArea(guiGraphics, pMouseX, pMouseY, x, y, menu.blockEntity.getFluid(), 38, 18, fluidRenderer);
+
+		// Handle custom Nutrient Tank hover tooltip
+		if (isMouseAboveArea(pMouseX, pMouseY, x, y, 91, 60, 77, 35)) {
+			guiGraphics.renderTooltip(this.font, Collections.singletonList(Component.literal("Nutrients: " + menu.getNutrientLevel() + " / 1000")), Optional.empty(), pMouseX - x, pMouseY - y);
+		}
+
 		if (JRConfigManager.get().requirePower) {
 			renderEnergyAreaTooltip(guiGraphics, pMouseX, pMouseY, x, y);
 		}
@@ -87,21 +94,28 @@ public class CultivatorScreen extends AbstractContainerScreen<CultivatorMenu> {
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 		RenderSystem.setShaderTexture(0, GUI_TEXTURE);
 		int x = (this.width - this.imageWidth) / 2;
-		int y = (this.height - this.imageHeight) /2;
+		int y = (this.height - this.imageHeight) / 2;
 
-		guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 176, 166);
-		guiGraphics.blit(BUBBLES_TEXTURE,  x + 73, y + 37, 0, 0, 29, 12, 29, 12);
-		guiGraphics.blit(SKULL_TEXTURE,  x + 57, y + 35, 0, 0, 16, 16, 16, 16);
+		guiGraphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 176, 192);
 		RenderProgressArrow(guiGraphics, x, y);
 
 		if (JRConfigManager.get().requirePower) {
-			guiGraphics.blit(POWER_BAR_TEXTURE, x+159, y+10, 0, 0, 10, 66, 10, 66);
+			guiGraphics.blit(POWER_BAR_OVERLAY_TEXTURE, x+169, y, 0, 0, 17, 88, 17, 88);
+			guiGraphics.blit(POWER_BAR_TEXTURE, x+171, y+10, 0, 0, 10, 66, 10, 66);
+		}
+
+		// Render internal nutrient tank from bottom upwards (coords: 91,60 to 167,94)
+		int nLevel = menu.getNutrientLevel();
+		if (nLevel > 0) {
+			int nHeight = (int) (((float) nLevel / 1000.0f) * 34);
+			// Draws a green tint rectangle
+			guiGraphics.fill(x + 91, y + 60 + 34 - nHeight, x + 168, y + 95, 0x80518622);
 		}
 	}
 
 	private void RenderProgressArrow(GuiGraphics guiGraphics, int x, int y) {
 		if(menu.isCrafting()) {
-			guiGraphics.blit(WHITE_BUBBLES_TEXTURE, x+73, y + 37, 0, 0, menu.getScaledArrowProgress(), 12, 29, 12);
+			//guiGraphics.blit(WHITE_BUBBLES_TEXTURE, x+73, y + 37, 0, 0, menu.getScaledArrowProgress(), 12, 29, 12);
 		}
 	}
 
@@ -114,12 +128,18 @@ public class CultivatorScreen extends AbstractContainerScreen<CultivatorMenu> {
 		//?}
 		super.render(guiGraphics, mouseX, mouseY, partialTick);
 		int x = (this.width - this.imageWidth) / 2;
-		int y = (this.height - this.imageHeight) /2;
-		if (MouseUtil.isMouseOver(mouseX, mouseY, x + 7, y + 8, 16, 50)) {
-			renderHoverHighlight(guiGraphics, x + 7, y + 8, 16, 50);
+		int y = (this.height - this.imageHeight) / 2;
+
+		// Update Highlight checks for the water tank coords
+		if (MouseUtil.isMouseOver(mouseX, mouseY, x + 38, y + 18, 41, 66)) {
+			renderHoverHighlight(guiGraphics, x + 38, y + 18, 42, 67);
+		}
+		// Hover highlight for the nutrient tank
+		if (MouseUtil.isMouseOver(mouseX, mouseY, x + 91, y + 60, 77, 35)) {
+			renderHoverHighlight(guiGraphics, x + 91, y + 60, 77, 35);
 		}
 		renderTooltip(guiGraphics, mouseX, mouseY);
-		fluidRenderer.render(guiGraphics, x + 7, y + 8, menu.blockEntity.getFluid());
+		fluidRenderer.render(guiGraphics, x + 38, y + 18, menu.blockEntity.getFluid());
 		if (JRConfigManager.get().requirePower) {
 			energyInfoArea.render(guiGraphics);
 		}

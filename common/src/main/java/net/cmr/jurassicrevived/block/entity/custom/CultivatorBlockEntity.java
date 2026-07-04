@@ -2,6 +2,7 @@ package net.cmr.jurassicrevived.block.entity.custom;
 
 import dev.architectury.fluid.FluidStack;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
+import net.cmr.jurassicrevived.block.ModBlocks;
 import net.cmr.jurassicrevived.block.custom.CultivatorBlock;
 import net.cmr.jurassicrevived.block.entity.ModBlockEntities;
 import net.cmr.jurassicrevived.block.entity.energy.ModEnergyStorage;
@@ -45,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.crafting.RecipeHolder;
 *///?} else {
 import net.minecraft.core.RegistryAccess;
- //?}
+	//?}
 
 import java.util.Optional;
 
@@ -53,7 +54,16 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 {
 	private boolean allowInternalExtraction = false;
 
-	public final SimpleContainer itemHandler = new SimpleContainer(5) {
+	private static final int WATER_SLOT = 0;
+	private static final int FOSSILBLOCK_SLOT = 1;
+	private static final int NUTRIENT_SLOT = 2;
+	private static final int OUTPUT_SLOT = 3;
+	private static final int[] OUTPUT_SLOTS = {3};
+	private static final int WATER_CRAFT_AMOUNT = 16000;
+	private static final long TANK_CAPACITY = 16000;
+	private static final int MAX_NUTRIENTS = 1000;
+
+	public final SimpleContainer itemHandler = new SimpleContainer(4) {
 		@Override
 		public void setChanged() {
 			super.setChanged();
@@ -65,11 +75,22 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 
 		@Override
 		public boolean canPlaceItem(int slot, ItemStack stack) {
-			if (slot >= 2 && slot <= 4) return false;
+			if (slot == OUTPUT_SLOT) return false;
 			if (slot == WATER_SLOT) {
 				return stack.is(Items.WATER_BUCKET);
 			}
-			if (slot == FOSSILBLOCK_SLOT) return stack.is(net.cmr.jurassicrevived.block.ModBlocks.STONE_FOSSIL.get().asItem()) || stack.is(net.cmr.jurassicrevived.block.ModBlocks.DEEPSLATE_FOSSIL.get().asItem());
+			if (slot == FOSSILBLOCK_SLOT) {
+				// Must have a full water tank to insert
+				if (CultivatorBlockEntity.this.fluidStack.getAmount() < TANK_CAPACITY) return false;
+				return stack.is(ModTags.Items.CULTIVATOR_INPUTS);
+			}
+			if (slot == NUTRIENT_SLOT) {
+				//? if <=1.20.1 {
+				return stack.getItem().isEdible();
+				 //?} else {
+				/*return stack.get(net.minecraft.core.component.DataComponents.FOOD) != null;
+				*///?}
+			}
 			return false;
 		}
 
@@ -101,12 +122,6 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 		}
 	};
 
-	private static final int WATER_SLOT = 0;
-	private static final int FOSSILBLOCK_SLOT = 1;
-	private static final int[] OUTPUT_SLOTS = {2, 3, 4};
-	private static final int WATER_CRAFT_AMOUNT = 250;
-	private static final long TANK_CAPACITY = 16000;
-
 	private FluidStack fluidStack = FluidStack.empty();
 	private ItemStack lockedOutput = ItemStack.EMPTY;
 	private String lastInputSignature = "";
@@ -114,6 +129,7 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 	private final ContainerData data;
 	private int progress = 0;
 	private int maxProgress = 200;
+	private int nutrients = 0;
 	private final int DEFAULT_MAX_PROGRESS = 200;
 
 	private static final int TRANSFER_RATE = 1000;
@@ -183,6 +199,7 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 				return switch (pIndex) {
 					case 0 -> CultivatorBlockEntity.this.progress;
 					case 1 -> CultivatorBlockEntity.this.maxProgress;
+					case 2 -> CultivatorBlockEntity.this.nutrients;
 					default -> 0;
 				};
 			}
@@ -192,12 +209,13 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 				switch (pIndex) {
 					case 0 -> CultivatorBlockEntity.this.progress = pValue;
 					case 1 -> CultivatorBlockEntity.this.maxProgress = pValue;
+					case 2 -> CultivatorBlockEntity.this.nutrients = pValue;
 				}
 			}
 
 			@Override
 			public int getCount() {
-				return 2;
+				return 3;
 			}
 		};
 	}
@@ -262,82 +280,85 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 	}
 
 	//? if >1.20.1 {
-	/*@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.put("Inventory", saveInventory(registries));
-		tag.putInt("Prog", this.progress);
-		tag.putInt("MaxProg", this.maxProgress);
-		tag.put("Energy", energyStorage.saveNBT());
-		if (!fluidStack.isEmpty()) {
-			tag.put("Fluid", fluidStack.write(registries, new CompoundTag()));
-		}
-		if (!this.lockedOutput.isEmpty()) {
-			tag.put("LockedOutput", this.lockedOutput.saveOptional(registries));
-		}
-		tag.putString("LastInputSig", this.lastInputSignature);
-	}
+    /*@Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+       super.saveAdditional(tag, registries);
+       tag.put("Inventory", saveInventory(registries));
+       tag.putInt("Prog", this.progress);
+       tag.putInt("MaxProg", this.maxProgress);
+       tag.putInt("Nutrients", this.nutrients);
+       tag.put("Energy", energyStorage.saveNBT());
+       if (!fluidStack.isEmpty()) {
+          tag.put("Fluid", fluidStack.write(registries, new CompoundTag()));
+       }
+       if (!this.lockedOutput.isEmpty()) {
+          tag.put("LockedOutput", this.lockedOutput.saveOptional(registries));
+       }
+       tag.putString("LastInputSig", this.lastInputSignature);
+    }
 
-	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		loadInventory(tag.getList("Inventory", 10), registries);
-		progress = tag.getInt("Prog");
-		maxProgress = tag.getInt("MaxProg");
-		if (tag.contains("Energy")) energyStorage.loadNBT(tag.getCompound("Energy"));
-		if (tag.contains("Fluid", 10)) {
-			CompoundTag fluidTag = tag.getCompound("Fluid");
-			if (fluidTag.contains("id") && fluidTag.contains("amount")) {
-				fluidStack = FluidStack.read(registries, fluidTag).orElse(FluidStack.empty());
-			} else {
-				fluidStack = FluidStack.empty();
-			}
-		} else {
-			fluidStack = FluidStack.empty();
-		}
-		if (tag.contains("LockedOutput")) {
-			this.lockedOutput = ItemStack.parseOptional(registries, tag.getCompound("LockedOutput"));
-		} else {
-			this.lockedOutput = ItemStack.EMPTY;
-		}
-		this.lastInputSignature = tag.getString("LastInputSig");
-	}
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+       super.loadAdditional(tag, registries);
+       loadInventory(tag.getList("Inventory", 10), registries);
+       progress = tag.getInt("Prog");
+       maxProgress = tag.getInt("MaxProg");
+       nutrients = tag.getInt("Nutrients");
+       if (tag.contains("Energy")) energyStorage.loadNBT(tag.getCompound("Energy"));
+       if (tag.contains("Fluid", 10)) {
+          CompoundTag fluidTag = tag.getCompound("Fluid");
+          if (fluidTag.contains("id") && fluidTag.contains("amount")) {
+             fluidStack = FluidStack.read(registries, fluidTag).orElse(FluidStack.empty());
+          } else {
+             fluidStack = FluidStack.empty();
+          }
+       } else {
+          fluidStack = FluidStack.empty();
+       }
+       if (tag.contains("LockedOutput")) {
+          this.lockedOutput = ItemStack.parseOptional(registries, tag.getCompound("LockedOutput"));
+       } else {
+          this.lockedOutput = ItemStack.EMPTY;
+       }
+       this.lastInputSignature = tag.getString("LastInputSig");
+    }
 
-	private ListTag saveInventory(HolderLookup.Provider registries) {
-		ListTag listTag = new ListTag();
+    private ListTag saveInventory(HolderLookup.Provider registries) {
+       ListTag listTag = new ListTag();
 
-		for (int slot = 0; slot < itemHandler.getContainerSize(); slot++) {
-			ItemStack stack = itemHandler.getItem(slot);
-			if (!stack.isEmpty()) {
-				CompoundTag stackTag = new CompoundTag();
-				stackTag.putByte("Slot", (byte) slot);
-				listTag.add(stack.save(registries, stackTag));
-			}
-		}
+       for (int slot = 0; slot < itemHandler.getContainerSize(); slot++) {
+          ItemStack stack = itemHandler.getItem(slot);
+          if (!stack.isEmpty()) {
+             CompoundTag stackTag = new CompoundTag();
+             stackTag.putByte("Slot", (byte) slot);
+             listTag.add(stack.save(registries, stackTag));
+          }
+       }
 
-		return listTag;
-	}
+       return listTag;
+    }
 
-	private void loadInventory(ListTag listTag, HolderLookup.Provider registries) {
-		itemHandler.clearContent();
+    private void loadInventory(ListTag listTag, HolderLookup.Provider registries) {
+       itemHandler.clearContent();
 
-		for (int i = 0; i < listTag.size(); i++) {
-			CompoundTag stackTag = listTag.getCompound(i);
-			int slot = stackTag.getByte("Slot") & 255;
+       for (int i = 0; i < listTag.size(); i++) {
+          CompoundTag stackTag = listTag.getCompound(i);
+          int slot = stackTag.getByte("Slot") & 255;
 
-			if (slot >= 0 && slot < itemHandler.getContainerSize()) {
-				itemHandler.setItem(slot, ItemStack.parseOptional(registries, stackTag));
-			}
-		}
-	}
+          if (slot >= 0 && slot < itemHandler.getContainerSize()) {
+             itemHandler.setItem(slot, ItemStack.parseOptional(registries, stackTag));
+          }
+       }
+    }
 
-	*///?} else {
+    *///?} else {
 	@Override
 	protected void saveAdditional(CompoundTag tag) {
 		super.saveAdditional(tag);
 		tag.put("Inventory", saveInventory());
 		tag.putInt("Prog", this.progress);
 		tag.putInt("MaxProg", this.maxProgress);
+		tag.putInt("Nutrients", this.nutrients);
 		tag.put("Energy", energyStorage.saveNBT());
 		CompoundTag fluidTag = new CompoundTag();
 		fluidStack.write(fluidTag);
@@ -356,6 +377,7 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 		loadInventory(tag.getList("Inventory", 10));
 		progress = tag.getInt("Prog");
 		maxProgress = tag.getInt("MaxProg");
+		nutrients = tag.getInt("Nutrients");
 		if (tag.contains("Energy")) energyStorage.loadNBT(tag.getCompound("Energy"));
 		if (tag.contains("Fluid")) fluidStack = FluidStack.read(tag.getCompound("Fluid"));
 		if (tag.contains("LockedOutput")) {
@@ -401,6 +423,7 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 
 		pullEnergyFromNeighbors();
 		handleBucketInput();
+		handleNutrientInput();
 		pushOutputsToHoppers();
 
 		//? if >1.20.1 {
@@ -418,14 +441,14 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 		String currentSignature = stackSig(itemHandler.getItem(FOSSILBLOCK_SLOT));
 		if (progress == 0 && (lockedOutput.isEmpty() || !currentSignature.equals(lastInputSignature))) {
 			//? if >1.20.1 {
-			/*lockedOutput = determineOutput(recipeOpt.get().value()).copy();
+			/*lockedOutput = recipeOpt.get().value().output().copy();
 			 *///?} else {
-			lockedOutput = determineOutput(recipeOpt.get()).copy();
+			lockedOutput = recipeOpt.get().getResultItem(level.registryAccess()).copy();
 			//?}
 			lastInputSignature = currentSignature;
 		}
 
-		if (!lockedOutput.isEmpty() && canInsertOutput(lockedOutput) && fluidStack.getAmount() >= WATER_CRAFT_AMOUNT) {
+		if (!lockedOutput.isEmpty() && canInsertOutput(lockedOutput) && fluidStack.getAmount() >= WATER_CRAFT_AMOUNT && nutrients > 0) {
 			if (JRConfigManager.get().requirePower) {
 				if (energyStorage.getEnergyStored() < 10) return;
 				energyStorage.extractEnergy(10, false);
@@ -435,8 +458,11 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 			level.setBlockAndUpdate(pos, state.setValue(CultivatorBlock.LIT, true));
 
 			if (progress >= maxProgress) {
-				craftItem(lockedOutput);
-				fluidStack.setAmount(fluidStack.getAmount() - WATER_CRAFT_AMOUNT);
+				if (craftItem(lockedOutput)) {
+					fluidStack.setAmount(fluidStack.getAmount() - WATER_CRAFT_AMOUNT);
+					nutrients = Math.max(0, nutrients - 500);
+					setChanged();
+				}
 				resetProgress();
 				level.setBlockAndUpdate(pos, state.setValue(CultivatorBlock.LIT, false));
 				this.lockedOutput = ItemStack.EMPTY;
@@ -459,7 +485,21 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 		}
 	}
 
-	private void craftItem(ItemStack output) {
+	private void handleNutrientInput() {
+		ItemStack stack = itemHandler.getItem(NUTRIENT_SLOT);
+		// Check if item is food and we have room for at least 100 nutrients
+		//? if <=1.20.1 {
+		if (!stack.isEmpty() && stack.getItem().isEdible() && (MAX_NUTRIENTS - nutrients >= 100)) {
+		 //?} else {
+		/*if (!stack.isEmpty() && stack.get(net.minecraft.core.component.DataComponents.FOOD) != null && (MAX_NUTRIENTS - nutrients >= 100)) {
+			*///?}
+			nutrients += 100;
+			stack.shrink(1);
+			setChanged();
+		}
+	}
+
+	private boolean craftItem(ItemStack output) {
 		allowInternalExtraction = true;
 		try {
 			for (int slot : OUTPUT_SLOTS) {
@@ -467,13 +507,15 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 				if (stack.isEmpty()) {
 					itemHandler.setItem(slot, output.copy());
 					itemHandler.removeItem(FOSSILBLOCK_SLOT, 1);
-					return;
+					return true;
 				} else if (isSameItem(stack, output) && stack.getCount() + output.getCount() <= stack.getMaxStackSize()) {
 					stack.grow(output.getCount());
 					itemHandler.removeItem(FOSSILBLOCK_SLOT, 1);
-					return;
+					itemHandler.setChanged();
+					return true;
 				}
 			}
+			return false;
 		} finally {
 			allowInternalExtraction = false;
 		}
@@ -504,39 +546,6 @@ public class CultivatorBlockEntity extends BlockEntity implements ExtendedMenuPr
 		return level.getRecipeManager().getRecipeFor(ModRecipes.CULTIVATOR_RECIPE_TYPE.get(), new CultivatorRecipeInput(itemHandler.getItem(FOSSILBLOCK_SLOT), itemHandler.getItem(WATER_SLOT)), level);
 	}
 	//?}
-
-	private ItemStack determineOutput(CultivatorRecipe recipe) {
-		var registry = level.registryAccess().registryOrThrow(Registries.ITEM);
-		var tagged = registry.getTag(ModTags.Items.FOSSILS);
-
-		//? if >1.20.1 {
-		/*ItemStack fallback = recipe.output().copy();
-		 *///?} else {
-		ItemStack fallback = recipe.getResultItem(level.registryAccess()).copy();
-		//?}
-
-		if (tagged.isEmpty()) return fallback;
-
-		int total = 0;
-		java.util.List<net.minecraft.world.item.Item> items = new java.util.ArrayList<>();
-		java.util.List<Integer> weights = new java.util.ArrayList<>();
-		for (var h : tagged.get()) {
-			int w = recipe.getWeightFor(h.value());
-			if (w > 0) {
-				items.add(h.value());
-				weights.add(w);
-				total += w;
-			}
-		}
-		if (total <= 0) return fallback;
-		int roll = level.random.nextInt(total);
-		int acc = 0;
-		for (int i = 0; i < items.size(); i++) {
-			acc += weights.get(i);
-			if (roll < acc) return new ItemStack(items.get(i), Math.max(1, fallback.getCount()));
-		}
-		return fallback;
-	}
 
 	private String stackSig(ItemStack s) {
 		return s.isEmpty() ? "empty" : BuiltInRegistries.ITEM.getKey(s.getItem()).toString() + ":" + s.getCount();

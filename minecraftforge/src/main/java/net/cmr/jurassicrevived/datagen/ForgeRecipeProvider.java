@@ -164,6 +164,12 @@ public class ForgeRecipeProvider extends RecipeProvider implements ModRecipeProv
                 .save(output);
     }
 
+	public void cultivating(ItemLike input, ItemLike result, int count) {
+		CultivatingRecipeBuilder.cultivating(input, result, count)
+				.unlockedBy("has_input", has(input))
+				.save(output);
+	}
+
 	@Override
 	public void amberRandomDNA(ItemLike testTube, ItemLike amber, ItemLike defaultDna, Object... weightedDnaAndCount) {
 		int count = getAmberRandomDNACount(weightedDnaAndCount);

@@ -32,6 +32,7 @@ public class ModRecipeProvider {
         void fossilGrinding(ItemLike fossil, ItemLike tissue, int count);
         void skullToTissue(ItemLike skull, ItemLike tissue, int count);
         void fossilCleaning(ItemLike fossilBlock, ItemLike result, int count);
+		void cultivating(ItemLike input, ItemLike result, int count);
         
         // Special cases
 		void amberRandomDNA(ItemLike testTube, ItemLike amber, ItemLike defaultDna, Object... weightedDnaAndCount);
@@ -581,9 +582,6 @@ public class ModRecipeProvider {
 		helper.embryoCalcification(ModItems.CHILESAURUS_SYRINGE.get(), Items.EGG, ModBlocks.CHILESAURUS_EGG.get(), 1);
 		helper.embryoCalcification(ModItems.THESCELOSAURUS_SYRINGE.get(), Items.EGG, ModBlocks.THESCELOSAURUS_EGG.get(), 1);
 		helper.embryoCalcification(ModItems.MUSSASAURUS_SYRINGE.get(), Items.EGG, ModBlocks.MUSSASAURUS_EGG.get(), 1);
-		helper.embryoCalcification(ModItems.COELACANTH_SYRINGE.get(), Items.EGG, ModBlocks.COELACANTH_EGG.get(), 1);
-		helper.embryoCalcification(ModItems.MAWSONIA_SYRINGE.get(), Items.EGG, ModBlocks.MAWSONIA_EGG.get(), 1);
-		helper.embryoCalcification(ModItems.ALLIGATOR_GAR_SYRINGE.get(), Items.EGG, ModBlocks.ALLIGATOR_GAR_EGG.get(), 1);
 
 		helper.incubating(ModBlocks.APATOSAURUS_EGG.get(), ModBlocks.INCUBATED_APATOSAURUS_EGG.get(), 1);
 		helper.incubating(ModBlocks.ALBERTOSAURUS_EGG.get(), ModBlocks.INCUBATED_ALBERTOSAURUS_EGG.get(), 1);
@@ -663,6 +661,10 @@ public class ModRecipeProvider {
 		helper.incubating(ModBlocks.CHILESAURUS_EGG.get(), ModBlocks.INCUBATED_CHILESAURUS_EGG.get(), 1);
 		helper.incubating(ModBlocks.THESCELOSAURUS_EGG.get(), ModBlocks.INCUBATED_THESCELOSAURUS_EGG.get(), 1);
 		helper.incubating(ModBlocks.MUSSASAURUS_EGG.get(), ModBlocks.INCUBATED_MUSSASAURUS_EGG.get(), 1);
+
+		helper.cultivating(ModItems.COELACANTH_SYRINGE.get(), ModBlocks.COELACANTH_EGG.get(), 1);
+		helper.cultivating(ModItems.MAWSONIA_SYRINGE.get(), ModBlocks.MAWSONIA_EGG.get(), 1);
+		helper.cultivating(ModItems.ALLIGATOR_GAR_SYRINGE.get(), ModBlocks.ALLIGATOR_GAR_EGG.get(), 1);
 
 		helper.amberRandomDNA(
 			ModItems.TEST_TUBE.get(),
